@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ReportDocument } from "@/components/ui/ReportDocument";
 import { PrintButton } from "@/components/ui/PrintButton";
-import { getPublishedReportByToken } from "@/features/reports/demo-data";
+import { getPublishedReport } from "@/features/reports/repository";
 import { BRAND } from "@/lib/brand";
 
 type PublicReportPageProps = {
@@ -13,7 +13,7 @@ export async function generateMetadata({
   params,
 }: PublicReportPageProps): Promise<Metadata> {
   const { token } = await params;
-  const report = getPublishedReportByToken(token);
+  const report = await getPublishedReport(token);
   return {
     title: report
       ? `${report.client} — ${report.title}`
@@ -23,7 +23,7 @@ export async function generateMetadata({
 
 export default async function PublicReportPage({ params }: PublicReportPageProps) {
   const { token } = await params;
-  const report = getPublishedReportByToken(token);
+  const report = await getPublishedReport(token);
 
   if (!report) {
     return (

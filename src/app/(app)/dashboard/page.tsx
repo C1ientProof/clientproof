@@ -4,18 +4,21 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { EntitlementBanner } from "@/components/ui/EntitlementBanner";
 import { ReportsBrowser } from "@/components/ui/ReportsBrowser";
-import { DEMO_REPORTS } from "@/features/reports/demo-data";
-import { DEMO_ENTITLEMENT } from "@/features/billing/entitlement";
+import { getWorkspaceEntitlement } from "@/features/billing/repository";
+import { getWorkspaceReports } from "@/features/reports/repository";
 import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: `Reports — ${BRAND.name}`,
 };
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const { reports, workspace } = await getWorkspaceReports();
+  const entitlement = await getWorkspaceEntitlement(workspace.id, reports.length);
+
   return (
-    <AppShell active="reports">
-      <EntitlementBanner entitlement={DEMO_ENTITLEMENT} />
+    <AppShell active="reports" workspace={workspace}>
+      <EntitlementBanner entitlement={entitlement} />
       <PageHeader
         title="Reports"
         subtitle="Monthly client value reports across your workspace."
@@ -25,7 +28,7 @@ export default function DashboardPage() {
           </Button>
         }
       />
-      <ReportsBrowser reports={DEMO_REPORTS} />
+      <ReportsBrowser reports={reports} />
     </AppShell>
   );
 }

@@ -3,7 +3,10 @@ import { AppShell } from "@/components/ui/AppShell";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 import { ReportEditor } from "@/components/ui/ReportEditor";
-import { getReportById } from "@/features/reports/demo-data";
+import {
+  getWorkspaceReportById,
+  getWorkspaceReports,
+} from "@/features/reports/repository";
 import { BRAND } from "@/lib/brand";
 
 type ReportEditorPageProps = {
@@ -14,7 +17,7 @@ export async function generateMetadata({
   params,
 }: ReportEditorPageProps): Promise<Metadata> {
   const { reportId } = await params;
-  const report = getReportById(reportId);
+  const report = await getWorkspaceReportById(reportId);
   return {
     title: report
       ? `${report.title} — ${BRAND.name}`
@@ -24,15 +27,16 @@ export async function generateMetadata({
 
 export default async function ReportEditorPage({ params }: ReportEditorPageProps) {
   const { reportId } = await params;
-  const report = getReportById(reportId);
+  const { reports, workspace } = await getWorkspaceReports();
+  const report = reports.find((candidate) => candidate.id === reportId);
 
   if (!report) {
     return (
-      <AppShell active="reports">
+      <AppShell active="reports" workspace={workspace}>
         <div className="panel">
           <EmptyState
             title="Report not found"
-            body="This report does not exist in the demo workspace."
+            body="This report does not exist in your workspace."
             action={<Button href="/dashboard">Back to reports</Button>}
           />
         </div>
@@ -41,7 +45,7 @@ export default async function ReportEditorPage({ params }: ReportEditorPageProps
   }
 
   return (
-    <AppShell active="reports">
+    <AppShell active="reports" workspace={workspace}>
       <ReportEditor report={report} />
     </AppShell>
   );

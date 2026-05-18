@@ -38,6 +38,7 @@
   --accent-strong: #164c41;
   --accent-soft: #dff0ea;
   --warning: #9f5b18;
+  --danger: #b42318;
 
   /* status tokens */
   --status-draft-bg: #f0f0ee;
@@ -932,6 +933,25 @@ p {
   white-space: nowrap;
 }
 
+.app-sidebar__signout {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  margin-top: var(--space-3);
+  min-height: 36px;
+  width: 100%;
+}
+
+.app-sidebar__signout:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
 .app-main {
   flex: 1;
   min-width: 0;
@@ -975,6 +995,10 @@ p {
   padding: var(--space-3) var(--space-5);
 }
 
+.entitlement-banner--active {
+  border-left-color: var(--accent);
+}
+
 .entitlement-banner__text {
   font-size: var(--text-base);
 }
@@ -989,8 +1013,13 @@ p {
 }
 
 .entitlement-banner__link {
+  background: none;
+  border: none;
   color: var(--accent);
+  cursor: pointer;
+  font: inherit;
   font-weight: 700;
+  padding: 0;
 }
 
 .entitlement-banner__link:hover {
@@ -1995,6 +2024,25 @@ p {
   color: var(--muted);
   font-size: var(--text-xs);
   text-align: center;
+}
+
+.auth-alert,
+.auth-error {
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+}
+
+.auth-alert {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.auth-error {
+  background: color-mix(in srgb, var(--danger) 12%, white);
+  color: var(--danger);
 }
 
 .auth-sent {

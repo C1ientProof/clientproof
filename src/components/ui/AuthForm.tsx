@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { useRouter } from "next/navigation";
 import { TextField } from "./TextField";
 import { Button } from "./Button";
+import {
+  authFormAction,
+  INITIAL_AUTH_ACTION_STATE,
+} from "@/app/auth/actions";
 import { BRAND } from "@/lib/brand";
 
 type Mode = "login" | "signup";
@@ -23,21 +26,26 @@ const COPY: Record<Mode, { title: string; sub: string; cta: string }> = {
   },
 };
 
-export function AuthForm({ mode }: { mode: Mode }) {
-  const router = useRouter();
+export function AuthForm({
+  mode,
+  nextPath = "/dashboard",
+  message,
+}: {
+  mode: Mode;
+  nextPath?: string;
+  message?: string;
+}) {
   const [magicLink, setMagicLink] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [state, formAction, isPending] = useActionState(
+    authFormAction,
+    INITIAL_AUTH_ACTION_STATE,
+  );
   const copy = COPY[mode];
-
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (magicLink) {
-      setSentTo(email || "your email");
-      return;
-    }
-    router.push("/dashboard" as Route);
-  };
+  const sentTo =
+    state.status === "magic-link-sent" || state.status === "confirmation-sent"
+      ? state.email
+      : null;
 
   return (
     <div className="auth-card">
@@ -51,13 +59,25 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <h1>{copy.title}</h1>
       <p className="auth-card__sub">{copy.sub}</p>
 
+      {message ? (
+        <div className="auth-alert" role="status">
+          {message}
+        </div>
+      ) : null}
+
       {sentTo ? (
         <div className="auth-sent" role="status">
-          A magic sign-in link is on its way to <strong>{sentTo}</strong>.
-          Check your inbox to continue.
+          {state.message} <strong>{sentTo}</strong>
         </div>
       ) : (
-        <form className="auth-form" onSubmit={handleSubmit}>
+        <form className="auth-form" action={formAction}>
+          <input type="hidden" name="mode" value={mode} />
+          <input
+            type="hidden"
+            name="intent"
+            value={magicLink ? "magic-link" : "password"}
+          />
+          <input type="hidden" name="next" value={nextPath} />
           {mode === "signup" && !magicLink ? (
             <TextField
               label="Workspace name"
@@ -87,8 +107,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
               required
             />
           ) : null}
-          <Button type="submit" size="lg" block>
-            {magicLink ? "Send magic link" : copy.cta}
+          {state.status === "error" && state.message ? (
+            <div className="auth-error" role="alert">
+              {state.message}
+            </div>
+          ) : null}
+          <Button type="submit" size="lg" block disabled={isPending}>
+            {isPending
+              ? "Working..."
+              : magicLink
+                ? "Send magic link"
+                : copy.cta}
           </Button>
         </form>
       )}

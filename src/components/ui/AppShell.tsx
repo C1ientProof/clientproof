@@ -11,6 +11,11 @@ import { BRAND } from "@/lib/brand";
 import { ToastProvider } from "./Toast";
 
 type NavKey = "reports" | "clients" | "settings";
+export type AppWorkspaceIdentity = {
+  name: string;
+  ownerName: string;
+  ownerEmail: string;
+};
 
 const NAV: { key: NavKey; label: string; href?: string; icon: typeof FileText }[] = [
   { key: "reports", label: "Reports", href: "/dashboard", icon: FileText },
@@ -33,9 +38,11 @@ function initials(name: string) {
 export function AppShell({
   active,
   children,
+  workspace = DEMO_WORKSPACE,
 }: {
   active: NavKey;
   children: React.ReactNode;
+  workspace?: AppWorkspaceIdentity;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -95,10 +102,10 @@ export function AppShell({
         </button>
 
         <div className="app-sidebar__brand">
-          <span className="brand-mark">{BRAND.mark}</span>
+            <span className="brand-mark">{BRAND.mark}</span>
           <span>
             <span className="app-sidebar__name">{BRAND.name}</span>
-            <span className="app-sidebar__workspace">{DEMO_WORKSPACE.name}</span>
+            <span className="app-sidebar__workspace">{workspace.name}</span>
           </span>
         </div>
 
@@ -169,17 +176,22 @@ export function AppShell({
 
         <div className="app-sidebar__account">
           <span className="app-avatar" aria-hidden="true">
-            {initials(DEMO_WORKSPACE.ownerName)}
+            {initials(workspace.ownerName)}
           </span>
           <span style={{ minWidth: 0 }}>
             <span className="app-sidebar__account-name">
-              {DEMO_WORKSPACE.ownerName}
+              {workspace.ownerName}
             </span>
             <span className="app-sidebar__account-email">
-              {DEMO_WORKSPACE.ownerEmail}
+              {workspace.ownerEmail}
             </span>
           </span>
         </div>
+        <form action="/auth/signout" method="post">
+          <button className="app-sidebar__signout" type="submit">
+            Sign out
+          </button>
+        </form>
       </nav>
 
       <div className="app-main">

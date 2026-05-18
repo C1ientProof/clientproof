@@ -20,6 +20,38 @@ The MVP goal is direct: get a credible, live product to paid users quickly. The 
 
 Copy `.env.example` values into `.env.local` and fill the credentials locally. `.env.local` is ignored by git.
 
+Required for the current MVP path:
+
+- Supabase: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DATABASE_PASSWORD`
+- Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO`
+- AI generation: `OPENAI_API_KEY`, optional `OPENAI_REPORT_MODEL`
+- App URL: `NEXT_PUBLIC_APP_URL`
+
+## Local Development
+
+```bash
+npm run dev
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+## Supabase
+
+The initial schema lives in `supabase/migrations/202605180001_qbrflow_core.sql`.
+It creates organizations, memberships, billing state, clients, reports, report inputs, report sections, public report lookup, and RLS policies.
+
+The app creates the authenticated user's workspace and seeds two sample reports on the first successful dashboard load.
+
+## Stripe
+
+Checkout uses Stripe subscription Checkout Sessions. Billing state is updated by the signed webhook at:
+
+`/api/stripe/webhook`
+
+For local webhook testing, forward Stripe events to `http://127.0.0.1:3000/api/stripe/webhook` and set `STRIPE_WEBHOOK_SECRET` to the forwarded endpoint secret.
+
 ## Docs
 
 - Product/design spec: `docs/superpowers/specs/2026-05-18-qbrflow-design.md`

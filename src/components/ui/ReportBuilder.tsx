@@ -15,6 +15,8 @@ import { MetricGrid } from "@/components/ui/MetricPanel";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { CsvImport } from "@/components/ui/CsvImport";
 import type { CsvImportResult } from "@/features/reports/parse-csv";
+import type { AppWorkspaceIdentity } from "./AppShell";
+import { useToast } from "./Toast";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -59,8 +61,13 @@ const EMPTY_FORM: Form = {
   nextAction: "",
 };
 
-export function ReportBuilder() {
+export function ReportBuilder({
+  workspace,
+}: {
+  workspace?: AppWorkspaceIdentity;
+}) {
   const router = useRouter();
+  const { notify } = useToast();
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [preview, setPreview] = useState<Form>(EMPTY_FORM);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -90,15 +97,41 @@ export function ReportBuilder() {
     { label: "Hours saved", value: preview.hours ? `${preview.hours} hrs` : "—" },
   ];
 
-  const generate = () => {
+  const generate = async () => {
+    if (form.client.trim().length < 2) {
+      notify("Add a client name before generating");
+      return;
+    }
+
     setPhase("generating");
-    window.setTimeout(() => {
-      router.push("/reports/demo-report" as Route);
-    }, 1600);
+
+    try {
+      const response = await fetch("/api/reports/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(form),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        reportId?: string;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !payload?.reportId) {
+        throw new Error(payload?.error ?? "Could not generate this report.");
+      }
+
+      notify("Report generated");
+      router.push(`/reports/${payload.reportId}` as Route);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Could not generate this report.");
+      setPhase("idle");
+    }
   };
 
   return (
-    <AppShell active="reports">
+    <AppShell active="reports" workspace={workspace}>
       <PageHeader
         title="Create a client value report"
         subtitle="Fill in the month's activity. Generated sections are editable before publishing."

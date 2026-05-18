@@ -509,6 +509,7 @@ as $$
       'periodStart', r.period_start,
       'periodEnd', r.period_end,
       'publishedAt', r.published_at,
+      'metrics', ri.metrics,
       'clientName', c.name,
       'organizationName', o.name
     ) as report,
@@ -527,12 +528,13 @@ as $$
   from public.reports r
   join public.clients c on c.id = r.client_id and c.organization_id = r.organization_id
   join public.organizations o on o.id = r.organization_id
+  left join public.report_inputs ri on ri.report_id = r.id
   left join public.report_sections rs on rs.report_id = r.id
   where p_share_token is not null
     and char_length(trim(p_share_token)) > 0
     and r.share_token = p_share_token
     and r.status = 'published'
-  group by r.id, c.name, o.name;
+  group by r.id, c.name, o.name, ri.metrics;
 $$;
 
 create or replace function public.get_published_report_by_token(p_share_token text)
