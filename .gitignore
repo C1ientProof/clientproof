@@ -31,3 +31,5 @@ Thumbs.db
 # Supabase local runtime
 supabase/.branches/
 supabase/.temp/
+
+.vercel

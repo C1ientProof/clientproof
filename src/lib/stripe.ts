@@ -1,10 +1,14 @@
 import Stripe from "stripe";
-import { getRequiredEnv } from "@/lib/env";
+import { getOptionalEnv, getRequiredEnv } from "@/lib/env";
 
 let stripe: Stripe | undefined;
 
 export function getStripe() {
-  stripe ??= new Stripe(getRequiredEnv(process.env, "STRIPE_SECRET_KEY"), {
+  const secretKey =
+    getOptionalEnv(process.env, "STRIPE_SECRET_KEY") ??
+    getRequiredEnv(process.env, "STRIPE_SANDBOX_SECRET_KEY");
+
+  stripe ??= new Stripe(secretKey, {
     apiVersion: "2026-04-22.dahlia",
     typescript: true,
   });
