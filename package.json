@@ -1,8 +1,8 @@
 {
-  "name": "clientproof",
+  "name": "qbr-flow",
   "version": "0.1.0",
   "private": true,
-  "description": "ClientProof turns MSP service activity into client-ready value reports.",
+  "description": "QBR Flow turns MSP service activity into client-ready QBRs.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -1,4 +1,4 @@
-# Claude Code Frontend Handoff: ClientProof UI
+# Claude Code Frontend Handoff: QBR Flow UI
 
 You are Claude Code working in `G:\CODEX-PROJECT`.
 
@@ -6,7 +6,7 @@ Use your frontend design skill/workflow if available. Treat this as a serious B2
 
 ## Product
 
-ClientProof is an AI-assisted client value reporting SaaS for small MSPs and service agencies.
+QBR Flow is an AI-assisted client value reporting SaaS for small MSPs and service agencies.
 
 It helps an MSP owner or account manager turn rough monthly service activity, ticket counts, notes, risks reduced, wins delivered, and recommendations into a polished client-ready value report.
 
@@ -44,7 +44,7 @@ Use Satoshi as the primary UI font. Inter/system sans can be fallback only.
 
 Read these first:
 
-- `docs/superpowers/specs/2026-05-18-clientproof-design.md`
+- `docs/superpowers/specs/2026-05-18-qbrflow-design.md`
 - `docs/research/2026-05-18-mini-saas-and-design-research.md`
 - `README.md`
 - `src/app/page.tsx`
@@ -123,7 +123,7 @@ Route: `/`
 
 Must include:
 
-- Header with ClientProof brand and simple nav.
+- Header with QBR Flow brand and simple nav.
 - First viewport with direct headline:
   - “Turn MSP work into client-ready value reports.”
 - Supporting copy about tickets, notes, metrics, risks reduced, and client-ready monthly reports.
@@ -264,7 +264,7 @@ Check:
 - `/dashboard`
 - `/reports/new`
 - `/reports/demo-report`
-- `/r/demo-clientproof-report`
+- `/r/demo-qbr-flow-report`
 
 Check both:
 

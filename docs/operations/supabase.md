@@ -1,8 +1,8 @@
-# ClientProof Supabase Operations
+# QBR Flow Supabase Operations
 
 ## Setup
 
-ClientProof uses Supabase Auth and Postgres as the system of record for organizations, members, billing state, clients, reports, report inputs, editable report sections, and report events.
+QBR Flow uses Supabase Auth and Postgres as the system of record for organizations, members, billing state, clients, reports, report inputs, editable report sections, and report events.
 
 Required project settings:
 
@@ -32,7 +32,7 @@ supabase db push
 The core migration is:
 
 ```text
-supabase/migrations/202605180001_clientproof_core.sql
+supabase/migrations/202605180001_qbrflow_core.sql
 ```
 
 It creates these public tables:
@@ -90,7 +90,7 @@ For production, explicitly review the Data API settings and expose only the tabl
 Recommended local verification:
 
 ```powershell
-rg -n "enable row level security|create policy" supabase/migrations/202605180001_clientproof_core.sql
+rg -n "enable row level security|create policy" supabase/migrations/202605180001_qbrflow_core.sql
 ```
 
 If a local Supabase instance is available, also run:

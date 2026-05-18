@@ -1,4 +1,4 @@
-# ClientProof Research Notes
+# QBR Flow Research Notes
 
 Date: 2026-05-18
 
@@ -6,7 +6,7 @@ Date: 2026-05-18
 
 The fastest realistic path to paying users is a narrow B2B workflow product, not a general AI tool. The strongest opportunity is a product that helps a buyer show business value, save billable time, or reduce churn.
 
-ClientProof targets small MSPs and service agencies that need recurring client value reports but do not have a polished reporting process.
+QBR Flow targets small MSPs and service agencies that need recurring client value reports but do not have a polished reporting process.
 
 ## Mini-SaaS Signals From 2025
 
@@ -37,7 +37,7 @@ Primary use is desktop/laptop because report building involves reviewing tickets
 
 ## MVP Positioning
 
-ClientProof turns a messy month of MSP work into a board-ready client report in minutes.
+QBR Flow turns a messy month of MSP work into a board-ready client report in minutes.
 
 Primary CTA: create the first report.
 

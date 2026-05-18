@@ -1,6 +1,6 @@
-# ClientProof
+# QBR Flow
 
-ClientProof is a bootstrapped SaaS for MSPs and service agencies that turns monthly service activity into client-ready value reports.
+QBR Flow is a bootstrapped SaaS for MSPs and service agencies that turns monthly service activity into client-ready value reports.
 
 The MVP goal is direct: get a credible, live product to paid users quickly. The first version focuses on manual input, CSV upload, AI-assisted report drafting, editable outputs, Stripe subscription gating, Supabase auth/data storage, public share links, and PDF export.
 
@@ -22,5 +22,5 @@ Copy `.env.example` values into `.env.local` and fill the credentials locally. `
 
 ## Docs
 
-- Product/design spec: `docs/superpowers/specs/2026-05-18-clientproof-design.md`
+- Product/design spec: `docs/superpowers/specs/2026-05-18-qbrflow-design.md`
 - Market and design research notes: `docs/research/2026-05-18-mini-saas-and-design-research.md`

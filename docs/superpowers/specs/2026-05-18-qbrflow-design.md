@@ -1,10 +1,10 @@
-# ClientProof Design Spec
+# QBR Flow Design Spec
 
 Date: 2026-05-18
 
 ## Decision
 
-Build ClientProof: an AI-assisted client value reporting SaaS for small MSPs and service agencies.
+Build QBR Flow: an AI-assisted client value reporting SaaS for small MSPs and service agencies.
 
 The product will turn monthly service activity, notes, metrics, and CSV exports into client-ready reports that prove value, summarize risks reduced, highlight wins, and suggest next actions.
 

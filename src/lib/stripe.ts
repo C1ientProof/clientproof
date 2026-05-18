@@ -1,10 +1,11 @@
 import Stripe from "stripe";
+import { BRAND } from "@/lib/brand";
 import { getRequiredEnv } from "@/lib/env";
 
 export function createStripeClient() {
   return new Stripe(getRequiredEnv(process.env, "STRIPE_SECRET_KEY"), {
     appInfo: {
-      name: "ClientProof",
+      name: BRAND.name,
       version: "0.1.0",
     },
   });

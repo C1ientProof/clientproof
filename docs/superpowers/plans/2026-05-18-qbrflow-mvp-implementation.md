@@ -1,8 +1,8 @@
-# ClientProof MVP Implementation Plan
+# QBR Flow MVP Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a credible local-first MVP of ClientProof with Supabase-ready schema, Stripe-ready billing, AI-ready report generation, and a polished desktop-first SaaS UI.
+**Goal:** Build a credible local-first MVP of QBR Flow with Supabase-ready schema, Stripe-ready billing, AI-ready report generation, and a polished desktop-first SaaS UI.
 
 **Architecture:** Use Next.js App Router with server routes for Stripe, report generation, and public report access. Keep domain logic in small `src/lib` and `src/features` modules so tests can verify billing gates, report generation shaping, and token access without a live production deployment. Supabase RLS and Stripe webhooks are designed up front, while local development can run with demo data until production credentials and a public URL are available.
 
@@ -37,7 +37,7 @@
 - `src/lib/reports/public-access.ts`: public-token access decisions.
 - `src/lib/reports/report-types.ts`: shared report input/output types.
 - `src/styles/globals.css`: design tokens, responsive layout, font faces.
-- `supabase/migrations/202605180001_clientproof_core.sql`: schema, RLS, policies, indexes, and seed-friendly functions.
+- `supabase/migrations/202605180001_qbrflow_core.sql`: schema, RLS, policies, indexes, and seed-friendly functions.
 - `docs/operations/setup.md`: local setup instructions.
 - `docs/operations/stripe.md`: Stripe product, webhook, and local CLI setup.
 - `docs/operations/supabase.md`: Supabase migration and RLS setup notes.
@@ -90,7 +90,7 @@ Use these scripts:
 
 - [ ] **Step 3: Create initial app files**
 
-Create a minimal landing page that imports `src/styles/globals.css`, uses the Satoshi font assets if copied, and renders "ClientProof" plus a short hero. This step proves the scaffold runs before deeper UI work.
+Create a minimal landing page that imports `src/styles/globals.css`, uses the Satoshi font assets if copied, and renders "QBR Flow" plus a short hero. This step proves the scaffold runs before deeper UI work.
 
 - [ ] **Step 4: Verify**
 
@@ -107,7 +107,7 @@ Expected: both commands pass.
 
 ```powershell
 git add package.json package-lock.json next.config.ts tsconfig.json eslint.config.mjs postcss.config.mjs src
-git commit -m "Scaffold ClientProof web app"
+git commit -m "Scaffold QBR Flow web app"
 ```
 
 ---
@@ -191,7 +191,7 @@ git commit -m "Add environment and service clients"
 ### Task 3: Add Supabase Schema And RLS
 
 **Files:**
-- Create: `supabase/migrations/202605180001_clientproof_core.sql`
+- Create: `supabase/migrations/202605180001_qbrflow_core.sql`
 - Create: `docs/operations/supabase.md`
 
 - [ ] **Step 1: Create schema migration**
@@ -297,7 +297,7 @@ Document applying migrations, setting auth URL, and why RLS is enabled by defaul
 Run:
 
 ```powershell
-rg -n "enable row level security|create policy" supabase/migrations/202605180001_clientproof_core.sql
+rg -n "enable row level security|create policy" supabase/migrations/202605180001_qbrflow_core.sql
 ```
 
 Expected: every public table has RLS and policies.
@@ -478,7 +478,7 @@ Expected: both pass.
 
 ```powershell
 git add src public
-git commit -m "Build ClientProof MVP interface"
+git commit -m "Build QBR Flow MVP interface"
 ```
 
 ---
@@ -489,7 +489,7 @@ git commit -m "Build ClientProof MVP interface"
 - Create: `docs/operations/setup.md`
 - Create: `docs/operations/deployment.md`
 - Create: `docs/operations/launch-checklist.md`
-- Create: `tests/e2e/clientproof.spec.ts`
+- Create: `tests/e2e/qbrflow.spec.ts`
 
 - [ ] **Step 1: Write setup docs**
 
@@ -536,7 +536,7 @@ Expected: all pass, or any blocked checks are documented with exact error output
 
 ```powershell
 git add docs tests
-git commit -m "Document ClientProof launch setup"
+git commit -m "Document QBR Flow launch setup"
 ```
 
 ---
