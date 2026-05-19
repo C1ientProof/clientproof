@@ -52,3 +52,13 @@ export const DEMO_ENTITLEMENT: Entitlement = entitlementFromBilling(
   null,
   2,
 );
+
+export function blockedEntitlement(reportsUsed: number): Entitlement {
+  return {
+    plan: "trial",
+    planLabel: "Billing check required",
+    active: false,
+    reportsUsed,
+    reportsLimit: reportsUsed,
+  };
+}

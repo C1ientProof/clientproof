@@ -14,6 +14,8 @@ import { FormSection } from "@/components/ui/FormSection";
 import { MetricGrid } from "@/components/ui/MetricPanel";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { CsvImport } from "@/components/ui/CsvImport";
+import { createCheckoutSessionAction } from "@/app/billing/actions";
+import type { Entitlement } from "@/features/billing/entitlement";
 import type { CsvImportResult } from "@/features/reports/parse-csv";
 import type { AppWorkspaceIdentity } from "./AppShell";
 import { useToast } from "./Toast";
@@ -62,15 +64,24 @@ const EMPTY_FORM: Form = {
 };
 
 export function ReportBuilder({
+  entitlement,
+  initialClient,
   workspace,
 }: {
+  entitlement?: Entitlement;
+  initialClient?: string;
   workspace?: AppWorkspaceIdentity;
 }) {
   const router = useRouter();
   const { notify } = useToast();
-  const [form, setForm] = useState<Form>(EMPTY_FORM);
-  const [preview, setPreview] = useState<Form>(EMPTY_FORM);
+  const initialForm = {
+    ...EMPTY_FORM,
+    client: initialClient?.trim() ?? "",
+  };
+  const [form, setForm] = useState<Form>(initialForm);
+  const [preview, setPreview] = useState<Form>(initialForm);
   const [phase, setPhase] = useState<Phase>("idle");
+  const [paywall, setPaywall] = useState<string | null>(null);
 
   const set = (key: keyof Form) => (value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -90,6 +101,10 @@ export function ReportBuilder({
 
   const periodLabel = `${MONTHS[Number(preview.month)]} ${preview.year}`;
   const hasPreview = preview.client.trim().length > 0;
+  const isAtTrialLimit =
+    entitlement !== undefined &&
+    !entitlement.active &&
+    entitlement.reportsUsed >= entitlement.reportsLimit;
 
   const previewMetrics = [
     { label: "Tickets closed", value: preview.tickets || "—" },
@@ -104,6 +119,7 @@ export function ReportBuilder({
     }
 
     setPhase("generating");
+    setPaywall(null);
 
     try {
       const response = await fetch("/api/reports/generate", {
@@ -118,6 +134,12 @@ export function ReportBuilder({
         error?: string;
       } | null;
 
+      if (response.status === 402) {
+        setPaywall(payload?.error ?? "Upgrade to generate more reports.");
+        notify("Upgrade required to generate more reports");
+        return;
+      }
+
       if (!response.ok || !payload?.reportId) {
         throw new Error(payload?.error ?? "Could not generate this report.");
       }
@@ -126,12 +148,13 @@ export function ReportBuilder({
       router.push(`/reports/${payload.reportId}` as Route);
     } catch (error) {
       notify(error instanceof Error ? error.message : "Could not generate this report.");
+    } finally {
       setPhase("idle");
     }
   };
 
   return (
-    <AppShell active="reports" workspace={workspace}>
+    <AppShell active="reports" entitlement={entitlement} workspace={workspace}>
       <PageHeader
         title="Create a client value report"
         subtitle="Fill in the month's activity. Generated sections are editable before publishing."
@@ -260,12 +283,32 @@ export function ReportBuilder({
             <CsvImport onImport={handleCsvImport} />
           </FormSection>
 
+          {paywall || isAtTrialLimit ? (
+            <div className="upgrade-panel" role="status">
+              <div>
+                <p className="upgrade-panel__title">
+                  {paywall ?? "Trial report limit reached"}
+                </p>
+                <p className="upgrade-panel__body">
+                  Upgrade to Starter to keep generating client-ready reports
+                  with share links and PDF export.
+                </p>
+              </div>
+              <form action={createCheckoutSessionAction}>
+                <input type="hidden" name="plan" value="starter" />
+                <button className="button button--primary" type="submit">
+                  Upgrade to Starter
+                </button>
+              </form>
+            </div>
+          ) : null}
+
           <div className="builder__action-row">
             <Button
               size="lg"
               block
               onClick={generate}
-              disabled={phase === "generating"}
+              disabled={phase === "generating" || isAtTrialLimit}
             >
               {phase === "generating" ? (
                 <>
@@ -279,7 +322,7 @@ export function ReportBuilder({
               ) : (
                 <>
                   <Sparkles size={17} />
-                  Generate report
+                  {isAtTrialLimit ? "Upgrade to generate" : "Generate report"}
                 </>
               )}
             </Button>

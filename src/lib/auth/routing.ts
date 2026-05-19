@@ -1,4 +1,4 @@
-const PROTECTED_PREFIXES = ["/dashboard", "/reports"];
+const PROTECTED_PREFIXES = ["/dashboard", "/reports", "/clients"];
 const AUTH_PATHS = new Set(["/login", "/signup"]);
 const DEFAULT_AUTH_REDIRECT = "/dashboard";
 

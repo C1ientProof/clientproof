@@ -8,6 +8,8 @@ import { StatusPill } from "./StatusPill";
 import { Dialog } from "./Dialog";
 import { useToast } from "./Toast";
 
+type SaveState = "idle" | "saving" | "publishing";
+
 function publicUrl(token: string) {
   if (typeof window !== "undefined") {
     return `${window.location.origin}/r/${token}`;
@@ -20,14 +22,17 @@ export function ReportEditor({ report }: { report: Report }) {
   const [title, setTitle] = useState(report.title);
   const [sections, setSections] = useState<ReportSection[]>(report.sections);
   const [status, setStatus] = useState<ReportStatus>(report.status);
+  const [publicToken, setPublicToken] = useState(report.token);
   const [activeSection, setActiveSection] = useState(sections[0]?.id ?? "");
+  const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
   const [confirmingPublish, setConfirmingPublish] = useState(false);
   const [pendingRegen, setPendingRegen] = useState<ReportSection | null>(null);
   const savedTimer = useRef<number | undefined>(undefined);
 
-  const token = report.token;
   const isPublished = status === "published";
+  const isBusy = saveState !== "idle";
 
   useEffect(() => {
     const elements = document.querySelectorAll<HTMLElement>(".section-editor");
@@ -49,12 +54,26 @@ export function ReportEditor({ report }: { report: Report }) {
     savedTimer.current = window.setTimeout(() => setSaved(false), 2000);
   };
 
+  const markDirty = () => {
+    setDirty(true);
+    setSaved(false);
+  };
+
   const updateSection = (id: string, patch: Partial<ReportSection>) => {
     setSections((current) =>
       current.map((section) =>
         section.id === id ? { ...section, ...patch } : section,
       ),
     );
+    markDirty();
+  };
+
+  const applyReport = (nextReport: Report) => {
+    setTitle(nextReport.title);
+    setSections(nextReport.sections);
+    setStatus(nextReport.status);
+    setPublicToken(nextReport.token);
+    setDirty(false);
   };
 
   const confirmRegen = () => {
@@ -62,8 +81,7 @@ export function ReportEditor({ report }: { report: Report }) {
     updateSection(pendingRegen.id, {
       body: `Regenerated draft for ${pendingRegen.heading.toLowerCase()}. Review and edit before publishing.`,
     });
-    flagSaved();
-    notify("Section regenerated");
+    notify("Section regenerated. Save to keep this change.");
     setPendingRegen(null);
   };
 
@@ -74,16 +92,88 @@ export function ReportEditor({ report }: { report: Report }) {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const publish = () => {
-    setStatus("published");
-    setConfirmingPublish(false);
-    flagSaved();
-    notify("Report published");
+  const saveReport = async (nextState: SaveState = "saving") => {
+    setSaveState(nextState);
+
+    try {
+      const response = await fetch(`/api/reports/${report.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title,
+          sections: sections.map((section) => ({
+            id: section.id,
+            heading: section.heading,
+            body: section.body,
+          })),
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        report?: Report;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !payload?.report) {
+        throw new Error(payload?.error ?? "Could not save this report.");
+      }
+
+      applyReport(payload.report);
+      flagSaved();
+      notify("Report saved");
+      return payload.report;
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Could not save this report.");
+      return null;
+    } finally {
+      setSaveState("idle");
+    }
+  };
+
+  const publish = async () => {
+    setSaveState("publishing");
+
+    try {
+      const response = await fetch(`/api/reports/${report.id}/publish`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title,
+          sections: sections.map((section) => ({
+            id: section.id,
+            heading: section.heading,
+            body: section.body,
+          })),
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        report?: Report;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !payload?.report) {
+        throw new Error(payload?.error ?? "Could not publish this report.");
+      }
+
+      applyReport(payload.report);
+      setConfirmingPublish(false);
+      flagSaved();
+      notify("Report published");
+    } catch (error) {
+      notify(
+        error instanceof Error ? error.message : "Could not publish this report.",
+      );
+    } finally {
+      setSaveState("idle");
+    }
   };
 
   const copyLink = () => {
-    if (!token) return;
-    void navigator.clipboard?.writeText(publicUrl(token));
+    if (!publicToken) return;
+    void navigator.clipboard?.writeText(publicUrl(publicToken));
     notify("Share link copied");
   };
 
@@ -95,8 +185,10 @@ export function ReportEditor({ report }: { report: Report }) {
             className="editor__title-input"
             value={title}
             aria-label="Report title"
-            onChange={(event) => setTitle(event.target.value)}
-            onBlur={flagSaved}
+            onChange={(event) => {
+              setTitle(event.target.value);
+              markDirty();
+            }}
           />
           <p className="editor__meta">
             {report.client} · {report.period}
@@ -107,27 +199,42 @@ export function ReportEditor({ report }: { report: Report }) {
             <span className="editor__saved">
               <Check size={14} style={{ verticalAlign: "-2px" }} /> Saved
             </span>
+          ) : dirty ? (
+            <span className="editor__saved editor__saved--dirty">
+              Unsaved changes
+            </span>
           ) : null}
           <StatusPill status={status} />
-          <Button variant="secondary" onClick={flagSaved}>
-            Save
+          <Button
+            variant="secondary"
+            onClick={() => void saveReport()}
+            disabled={!dirty || isBusy}
+          >
+            {saveState === "saving" ? "Saving" : "Save"}
           </Button>
           <div style={{ position: "relative" }}>
             <Button
               onClick={() => setConfirmingPublish((value) => !value)}
-              disabled={isPublished}
+              disabled={isPublished || isBusy}
             >
-              {isPublished ? "Published" : "Publish"}
+              {saveState === "publishing"
+                ? "Publishing"
+                : isPublished
+                  ? "Published"
+                  : "Publish"}
             </Button>
             {confirmingPublish && !isPublished ? (
               <div className="publish-confirm" role="dialog">
-                Publishing makes this report visible to anyone with its share
-                link.
+                Publishing saves the latest edits and makes this report visible
+                to anyone with its share link.
                 <div className="publish-confirm__actions">
-                  <Button onClick={publish}>Confirm publish</Button>
+                  <Button onClick={() => void publish()} disabled={isBusy}>
+                    Confirm publish
+                  </Button>
                   <Button
                     variant="ghost"
                     onClick={() => setConfirmingPublish(false)}
+                    disabled={isBusy}
                   >
                     Cancel
                   </Button>
@@ -142,13 +249,13 @@ export function ReportEditor({ report }: { report: Report }) {
       </div>
 
       {isPublished ? (
-        token ? (
+        publicToken ? (
           <div className="editor__share">
             <span className="editor__share-label">Share link</span>
             <input
               className="editor__share-url"
               readOnly
-              value={publicUrl(token)}
+              value={publicUrl(publicToken)}
               aria-label="Public share link"
               onFocus={(event) => event.currentTarget.select()}
             />
@@ -162,8 +269,8 @@ export function ReportEditor({ report }: { report: Report }) {
             <span
               style={{ color: "var(--muted)", fontSize: "var(--text-sm)" }}
             >
-              A live build generates a working public link on publish. This
-              demo report has no hosted link.
+              Publishing is complete, but this report does not have a public
+              token. Generate a new report or contact support before sharing.
             </span>
           </div>
         )
@@ -202,7 +309,6 @@ export function ReportEditor({ report }: { report: Report }) {
               onBodyChange={(value) => {
                 updateSection(section.id, { body: value });
               }}
-              onCommit={flagSaved}
               onFocusSection={() => setActiveSection(section.id)}
               onRegenerate={() => setPendingRegen(section)}
             />
@@ -235,14 +341,12 @@ function SectionBlock({
   section,
   onHeadingChange,
   onBodyChange,
-  onCommit,
   onFocusSection,
   onRegenerate,
 }: {
   section: ReportSection;
   onHeadingChange: (value: string) => void;
   onBodyChange: (value: string) => void;
-  onCommit: () => void;
   onFocusSection: () => void;
   onRegenerate: () => void;
 }) {
@@ -283,7 +387,6 @@ function SectionBlock({
         value={section.heading}
         aria-label={`${section.label} heading`}
         onChange={(event) => onHeadingChange(event.target.value)}
-        onBlur={onCommit}
       />
       <textarea
         ref={bodyRef}
@@ -297,7 +400,6 @@ function SectionBlock({
           autosize();
         }}
         onFocus={autosize}
-        onBlur={onCommit}
       />
     </section>
   );

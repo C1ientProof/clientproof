@@ -12,6 +12,7 @@ describe("auth routing", () => {
     expect(isProtectedAppPath("/dashboard/settings")).toBe(true);
     expect(isProtectedAppPath("/reports/new")).toBe(true);
     expect(isProtectedAppPath("/reports/demo-report")).toBe(true);
+    expect(isProtectedAppPath("/clients")).toBe(true);
 
     expect(isProtectedAppPath("/")).toBe(false);
     expect(isProtectedAppPath("/login")).toBe(false);

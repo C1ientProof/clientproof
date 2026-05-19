@@ -47,7 +47,7 @@ async function syncSubscription(subscription: Stripe.Subscription) {
   }
 
   const supabase = createSupabaseServiceClient();
-  await supabase.from("billing_customers").upsert(
+  const { error } = await supabase.from("billing_customers").upsert(
     {
       organization_id: organizationId,
       stripe_customer_id: customerId,
@@ -58,6 +58,10 @@ async function syncSubscription(subscription: Stripe.Subscription) {
     },
     { onConflict: "organization_id" },
   );
+
+  if (error) {
+    throw error;
+  }
 }
 
 async function syncCheckoutSession(session: Stripe.Checkout.Session) {
@@ -106,17 +110,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  switch (event.type) {
-    case "checkout.session.completed":
-      await syncCheckoutSession(event.data.object);
-      break;
-    case "customer.subscription.created":
-    case "customer.subscription.updated":
-    case "customer.subscription.deleted":
-      await syncSubscription(event.data.object);
-      break;
-    default:
-      break;
+  try {
+    switch (event.type) {
+      case "checkout.session.completed":
+        await syncCheckoutSession(event.data.object);
+        break;
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        await syncSubscription(event.data.object);
+        break;
+      default:
+        break;
+    }
+  } catch {
+    return NextResponse.json(
+      { error: "Could not sync billing state" },
+      { status: 500 },
+    );
   }
 
   return NextResponse.json({ received: true });

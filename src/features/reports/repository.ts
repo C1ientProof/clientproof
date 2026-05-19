@@ -6,6 +6,7 @@ import {
   periodLabel,
   type ReportGenerationInput,
 } from "./generation";
+import type { ReportUpdatePayload } from "./persistence";
 import type { Report, ReportMetric, ReportSection, ReportStatus } from "./types";
 import { getWorkspaceEntitlement } from "@/features/billing/repository";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -31,6 +32,20 @@ export class ReportLimitError extends Error {
   constructor() {
     super("Report generation limit reached.");
     this.name = "ReportLimitError";
+  }
+}
+
+export class ReportAuthError extends Error {
+  constructor() {
+    super("Authentication required.");
+    this.name = "ReportAuthError";
+  }
+}
+
+export class ReportAccessError extends Error {
+  constructor() {
+    super("Report not found.");
+    this.name = "ReportAccessError";
   }
 }
 
@@ -405,6 +420,92 @@ async function listWorkspaceReports(
   return (data ?? []).map((row) => mapReportRowToReport(row as ReportRow));
 }
 
+async function getWorkspaceReportFromSupabase(
+  supabase: SupabaseServerClient,
+  organizationId: string,
+  reportId: string,
+) {
+  const { data, error } = await supabase
+    .from("reports")
+    .select(
+      `
+        id,
+        title,
+        status,
+        share_token,
+        published_at,
+        updated_at,
+        period_start,
+        period_end,
+        clients(name),
+        report_inputs(metrics),
+        report_sections(id, section_key, heading, body, sort_order)
+      `,
+    )
+    .eq("organization_id", organizationId)
+    .eq("id", reportId)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return data ? mapReportRowToReport(data as ReportRow) : undefined;
+}
+
+async function requireEditableReport(reportId: string) {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new ReportAuthError();
+  }
+
+  const workspace = await getOrCreateWorkspace(supabase, user);
+  const report = await getWorkspaceReportFromSupabase(
+    supabase,
+    workspace.id,
+    reportId,
+  );
+
+  if (!report) {
+    throw new ReportAccessError();
+  }
+
+  return {
+    report,
+    supabase,
+    user,
+    workspace,
+  };
+}
+
+async function recordReportEvent({
+  eventType,
+  metadata,
+  organizationId,
+  reportId,
+  supabase,
+  userId,
+}: {
+  eventType: string;
+  metadata?: Record<string, unknown>;
+  organizationId: string;
+  reportId: string;
+  supabase: SupabaseServerClient;
+  userId: string;
+}) {
+  await supabase.from("report_events").insert({
+    report_id: reportId,
+    organization_id: organizationId,
+    actor_user_id: userId,
+    event_type: eventType,
+    metadata: metadata ?? {},
+  });
+}
+
 export async function getWorkspaceReports(): Promise<ReportsWorkspaceResult> {
   const supabase = await createSupabaseServerClient();
   const {
@@ -597,4 +698,100 @@ export async function createGeneratedReport({
   }
 
   return reportId;
+}
+
+export async function updateWorkspaceReport(
+  reportId: string,
+  payload: ReportUpdatePayload,
+) {
+  const { supabase, user, workspace } = await requireEditableReport(reportId);
+
+  const { error: reportError } = await supabase
+    .from("reports")
+    .update({
+      title: payload.title,
+    })
+    .eq("id", reportId)
+    .eq("organization_id", workspace.id);
+
+  if (reportError) {
+    throw reportError;
+  }
+
+  const { error: sectionsError } = await supabase.from("report_sections").upsert(
+    payload.sections.map((section, index) => ({
+      report_id: reportId,
+      section_key: section.id,
+      heading: section.heading,
+      body: section.body,
+      sort_order: index + 1,
+    })),
+    { onConflict: "report_id,section_key" },
+  );
+
+  if (sectionsError) {
+    throw sectionsError;
+  }
+
+  await recordReportEvent({
+    eventType: "report.updated",
+    metadata: { section_count: payload.sections.length },
+    organizationId: workspace.id,
+    reportId,
+    supabase,
+    userId: user.id,
+  });
+
+  const updated = await getWorkspaceReportFromSupabase(
+    supabase,
+    workspace.id,
+    reportId,
+  );
+
+  if (!updated) {
+    throw new ReportAccessError();
+  }
+
+  return updated;
+}
+
+export async function publishWorkspaceReport(
+  reportId: string,
+  payload: ReportUpdatePayload,
+) {
+  const { supabase, user, workspace } = await requireEditableReport(reportId);
+  await updateWorkspaceReport(reportId, payload);
+
+  const { error: publishError } = await supabase
+    .from("reports")
+    .update({
+      status: "published",
+      published_at: new Date().toISOString(),
+    })
+    .eq("id", reportId)
+    .eq("organization_id", workspace.id);
+
+  if (publishError) {
+    throw publishError;
+  }
+
+  await recordReportEvent({
+    eventType: "report.published",
+    organizationId: workspace.id,
+    reportId,
+    supabase,
+    userId: user.id,
+  });
+
+  const published = await getWorkspaceReportFromSupabase(
+    supabase,
+    workspace.id,
+    reportId,
+  );
+
+  if (!published) {
+    throw new ReportAccessError();
+  }
+
+  return published;
 }

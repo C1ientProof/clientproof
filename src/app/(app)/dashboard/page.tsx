@@ -17,7 +17,7 @@ export default async function DashboardPage() {
   const entitlement = await getWorkspaceEntitlement(workspace.id, reports.length);
 
   return (
-    <AppShell active="reports" workspace={workspace}>
+    <AppShell active="reports" entitlement={entitlement} workspace={workspace}>
       <EntitlementBanner entitlement={entitlement} />
       <PageHeader
         title="Reports"

@@ -93,7 +93,7 @@ export default function HomePage() {
                 For owner-led MSPs producing a handful of reports each month.
               </p>
               <ul className="price-card__list">
-                <li>Up to 10 reports per month</li>
+                <li>Up to 25 reports per month</li>
                 <li>Manual input and CSV upload</li>
                 <li>Public share links and PDF export</li>
               </ul>
@@ -113,7 +113,7 @@ export default function HomePage() {
                 For growing teams running monthly reports across many clients.
               </p>
               <ul className="price-card__list">
-                <li>Up to 50 reports per month</li>
+                <li>Up to 100 reports per month</li>
                 <li>Everything in Starter</li>
                 <li>Higher client and workspace limits</li>
               </ul>

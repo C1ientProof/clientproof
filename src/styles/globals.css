@@ -1211,6 +1211,30 @@ p {
   text-align: center;
 }
 
+.upgrade-panel {
+  align-items: center;
+  background: color-mix(in srgb, var(--warning) 9%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--warning) 28%, var(--border));
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius);
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  padding: var(--space-4);
+}
+
+.upgrade-panel__title {
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 750;
+}
+
+.upgrade-panel__body {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  margin-top: var(--space-1);
+}
+
 .builder__preview {
   align-self: start;
   position: sticky;
@@ -1449,6 +1473,10 @@ p {
   color: var(--accent);
   font-size: var(--text-sm);
   font-weight: 700;
+}
+
+.editor__saved--dirty {
+  color: var(--warning);
 }
 
 .editor__outline {

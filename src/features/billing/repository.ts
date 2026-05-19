@@ -1,4 +1,8 @@
-import { DEMO_ENTITLEMENT, entitlementFromBilling } from "./entitlement";
+import {
+  blockedEntitlement,
+  DEMO_ENTITLEMENT,
+  entitlementFromBilling,
+} from "./entitlement";
 import type { Entitlement } from "./entitlement";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -27,9 +31,6 @@ export async function getWorkspaceEntitlement(
 
     return entitlementFromBilling(data?.status, data?.plan_key, reportsUsed);
   } catch {
-    return {
-      ...DEMO_ENTITLEMENT,
-      reportsUsed,
-    };
+    return blockedEntitlement(reportsUsed);
   }
 }

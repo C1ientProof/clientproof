@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entitlementFromBilling } from "./entitlement";
+import { blockedEntitlement, entitlementFromBilling } from "./entitlement";
 
 describe("entitlementFromBilling", () => {
   it("treats active and trialing Stripe subscriptions as paid access", () => {
@@ -27,6 +27,16 @@ describe("entitlementFromBilling", () => {
       active: false,
       reportsUsed: 2,
       reportsLimit: 3,
+    });
+  });
+
+  it("blocks generation when billing state cannot be checked", () => {
+    expect(blockedEntitlement(1)).toEqual({
+      plan: "trial",
+      planLabel: "Billing check required",
+      active: false,
+      reportsUsed: 1,
+      reportsLimit: 1,
     });
   });
 });

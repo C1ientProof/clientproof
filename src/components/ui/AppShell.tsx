@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import clsx from "clsx";
 import { FileText, Menu, Settings, Users, X } from "lucide-react";
-import { DEMO_ENTITLEMENT } from "@/features/billing/entitlement";
+import type { Entitlement } from "@/features/billing/entitlement";
 import { DEMO_WORKSPACE } from "@/features/reports/demo-data";
 import { BRAND } from "@/lib/brand";
 import { ToastProvider } from "./Toast";
@@ -19,7 +19,7 @@ export type AppWorkspaceIdentity = {
 
 const NAV: { key: NavKey; label: string; href?: string; icon: typeof FileText }[] = [
   { key: "reports", label: "Reports", href: "/dashboard", icon: FileText },
-  { key: "clients", label: "Clients", icon: Users },
+  { key: "clients", label: "Clients", href: "/clients", icon: Users },
   { key: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -38,16 +38,17 @@ function initials(name: string) {
 export function AppShell({
   active,
   children,
+  entitlement,
   workspace = DEMO_WORKSPACE,
 }: {
   active: NavKey;
   children: React.ReactNode;
+  entitlement?: Entitlement;
   workspace?: AppWorkspaceIdentity;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const entitlement = DEMO_ENTITLEMENT;
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -162,17 +163,19 @@ export function AppShell({
 
         <div className="app-sidebar__spacer" />
 
-        <div className="app-sidebar__billing">
-          <div className="app-sidebar__billing-plan">
-            <span>{entitlement.planLabel}</span>
-            <span style={{ color: "var(--muted)" }}>
-              {entitlement.active ? "Active" : "Trial"}
-            </span>
+        {entitlement ? (
+          <div className="app-sidebar__billing">
+            <div className="app-sidebar__billing-plan">
+              <span>{entitlement.planLabel}</span>
+              <span style={{ color: "var(--muted)" }}>
+                {entitlement.active ? "Active" : "Trial"}
+              </span>
+            </div>
+            <div className="app-sidebar__billing-meta">
+              {entitlement.reportsUsed} of {entitlement.reportsLimit} reports used
+            </div>
           </div>
-          <div className="app-sidebar__billing-meta">
-            {entitlement.reportsUsed} of {entitlement.reportsLimit} reports used
-          </div>
-        </div>
+        ) : null}
 
         <div className="app-sidebar__account">
           <span className="app-avatar" aria-hidden="true">
