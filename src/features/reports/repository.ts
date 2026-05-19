@@ -11,18 +11,18 @@ import type { Report, ReportMetric, ReportSection, ReportStatus } from "./types"
 import { getWorkspaceEntitlement } from "@/features/billing/repository";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-type SupabaseServerClient = Awaited<
+export type SupabaseServerClient = Awaited<
   ReturnType<typeof createSupabaseServerClient>
 >;
 
-type WorkspaceSummary = {
+export type WorkspaceSummary = {
   id: string;
   name: string;
   ownerName: string;
   ownerEmail: string;
 };
 
-type ReportsWorkspaceResult = {
+export type ReportsWorkspaceResult = {
   workspace: WorkspaceSummary;
   reports: Report[];
   source: "supabase" | "demo";
@@ -82,10 +82,16 @@ function firstRecord(value: unknown): Record<string, unknown> | undefined {
   return isRecord(value) ? value : undefined;
 }
 
-function stringOrFallback(value: unknown, fallback: string) {
+export function stringOrFallback(value: unknown, fallback: string) {
   return typeof value === "string" && value.trim().length > 0
     ? value
     : fallback;
+}
+
+export function optionalString(value: unknown) {
+  return typeof value === "string" && value.trim().length > 0
+    ? value.trim()
+    : undefined;
 }
 
 function normalizeDate(value: unknown) {
@@ -175,9 +181,11 @@ export function mapReportRowToReport(row: ReportRow): Report {
   const input = firstRecord(row.report_inputs);
   const periodStart = normalizeDate(row.period_start);
   const periodEnd = normalizeDate(row.period_end);
+  const clientId = optionalString(client?.id);
 
   return {
     id: stringOrFallback(row.id, "unknown-report"),
+    ...(clientId ? { clientId } : {}),
     client: stringOrFallback(client?.name, "Unknown client"),
     title: stringOrFallback(row.title, "Untitled report"),
     period: formatPeriod(periodStart, periodEnd),
@@ -215,7 +223,7 @@ function workspaceNameFromUser(user: User) {
     : "My QBR Workspace";
 }
 
-async function getOrCreateWorkspace(
+export async function getOrCreateWorkspace(
   supabase: SupabaseServerClient,
   user: User,
 ): Promise<WorkspaceSummary> {
@@ -389,7 +397,7 @@ async function seedSampleReportsIfEmpty(
   }
 }
 
-async function listWorkspaceReports(
+export async function listWorkspaceReports(
   supabase: SupabaseServerClient,
   organizationId: string,
 ) {
@@ -405,7 +413,7 @@ async function listWorkspaceReports(
         updated_at,
         period_start,
         period_end,
-        clients(name),
+        clients(id, name),
         report_inputs(metrics),
         report_sections(id, section_key, heading, body, sort_order)
       `,
@@ -437,7 +445,7 @@ async function getWorkspaceReportFromSupabase(
         updated_at,
         period_start,
         period_end,
-        clients(name),
+        clients(id, name),
         report_inputs(metrics),
         report_sections(id, section_key, heading, body, sort_order)
       `,
@@ -548,6 +556,59 @@ export async function getWorkspaceReports(): Promise<ReportsWorkspaceResult> {
 export async function getWorkspaceReportById(id: string): Promise<Report | undefined> {
   const { reports } = await getWorkspaceReports();
   return reports.find((report) => report.id === id);
+}
+
+type ReportCopySource = {
+  client_id?: unknown;
+  title?: unknown;
+  period_start?: unknown;
+  period_end?: unknown;
+  report_inputs?: unknown;
+  report_sections?: unknown;
+};
+
+function jsonRecordOrFallback(value: unknown) {
+  return isRecord(value) ? value : {};
+}
+
+function jsonArrayOrFallback(value: unknown) {
+  return Array.isArray(value) ? value : [];
+}
+
+async function getReportCopySource({
+  organizationId,
+  reportId,
+  supabase,
+}: {
+  organizationId: string;
+  reportId: string;
+  supabase: SupabaseServerClient;
+}) {
+  const { data, error } = await supabase
+    .from("reports")
+    .select(
+      `
+        client_id,
+        title,
+        period_start,
+        period_end,
+        report_inputs(source_notes, metrics, csv_summary, uploaded_files),
+        report_sections(section_key, heading, body, sort_order)
+      `,
+    )
+    .eq("organization_id", organizationId)
+    .eq("id", reportId)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data) {
+    throw new ReportAccessError();
+  }
+
+  return data as ReportCopySource;
 }
 
 export async function getPublishedReport(token: string): Promise<Report | undefined> {
@@ -794,4 +855,139 @@ export async function publishWorkspaceReport(
   }
 
   return published;
+}
+
+export async function archiveWorkspaceReport(reportId: string) {
+  const { supabase, user, workspace } = await requireEditableReport(reportId);
+
+  const { error } = await supabase
+    .from("reports")
+    .update({
+      status: "archived",
+    })
+    .eq("id", reportId)
+    .eq("organization_id", workspace.id);
+
+  if (error) {
+    throw error;
+  }
+
+  await recordReportEvent({
+    eventType: "report.archived",
+    organizationId: workspace.id,
+    reportId,
+    supabase,
+    userId: user.id,
+  });
+
+  const archived = await getWorkspaceReportFromSupabase(
+    supabase,
+    workspace.id,
+    reportId,
+  );
+
+  if (!archived) {
+    throw new ReportAccessError();
+  }
+
+  return archived;
+}
+
+export async function duplicateWorkspaceReport(reportId: string) {
+  const { supabase, user, workspace } = await requireEditableReport(reportId);
+  const source = await getReportCopySource({
+    organizationId: workspace.id,
+    reportId,
+    supabase,
+  });
+  const clientId = stringOrFallback(source.client_id, "");
+
+  if (!clientId) {
+    throw new ReportAccessError();
+  }
+
+  const { data: createdReport, error: reportError } = await supabase
+    .from("reports")
+    .insert({
+      organization_id: workspace.id,
+      client_id: clientId,
+      title: `${stringOrFallback(source.title, "Untitled report")} (copy)`,
+      period_start: stringOrFallback(
+        source.period_start,
+        new Date().toISOString().slice(0, 10),
+      ),
+      period_end: stringOrFallback(
+        source.period_end,
+        new Date().toISOString().slice(0, 10),
+      ),
+      status: "draft",
+      created_by: user.id,
+    })
+    .select("id")
+    .single();
+
+  if (reportError) {
+    throw reportError;
+  }
+
+  const newReportId = createdReport.id as string;
+  const input = firstRecord(source.report_inputs);
+  const { error: inputError } = await supabase.from("report_inputs").insert({
+    report_id: newReportId,
+    source_notes: stringOrFallback(input?.source_notes, ""),
+    metrics: jsonRecordOrFallback(input?.metrics),
+    csv_summary: jsonRecordOrFallback(input?.csv_summary),
+    uploaded_files: jsonArrayOrFallback(input?.uploaded_files),
+  });
+
+  if (inputError) {
+    throw inputError;
+  }
+
+  const sections = Array.isArray(source.report_sections)
+    ? source.report_sections.filter(isRecord)
+    : [];
+
+  if (sections.length > 0) {
+    const { error: sectionsError } = await supabase
+      .from("report_sections")
+      .insert(
+        sections.map((section, index) => ({
+          report_id: newReportId,
+          section_key: stringOrFallback(
+            section.section_key,
+            `section-${index + 1}`,
+          ),
+          heading: stringOrFallback(section.heading, "Untitled section"),
+          body: stringOrFallback(section.body, ""),
+          sort_order:
+            typeof section.sort_order === "number" ? section.sort_order : index + 1,
+        })),
+      );
+
+    if (sectionsError) {
+      throw sectionsError;
+    }
+  }
+
+  await recordReportEvent({
+    eventType: "report.duplicated",
+    metadata: { source_report_id: reportId },
+    organizationId: workspace.id,
+    reportId: newReportId,
+    supabase,
+    userId: user.id,
+  });
+
+  const duplicated = await getWorkspaceReportFromSupabase(
+    supabase,
+    workspace.id,
+    newReportId,
+  );
+
+  if (!duplicated) {
+    throw new ReportAccessError();
+  }
+
+  return duplicated;
 }

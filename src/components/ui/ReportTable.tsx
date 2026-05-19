@@ -14,13 +14,15 @@ function formatUpdated(iso: string) {
 }
 
 function Kebab({
+  busy,
   report,
   onArchive,
   onDuplicate,
 }: {
+  busy?: boolean;
   report: Report;
-  onArchive: (id: string) => void;
-  onDuplicate: (report: Report) => void;
+  onArchive: (id: string) => void | Promise<void>;
+  onDuplicate: (report: Report) => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -77,6 +79,7 @@ function Kebab({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Actions for ${report.title}`}
+        disabled={busy}
         onClick={() => setOpen((value) => !value)}
       >
         <MoreVertical size={16} />
@@ -108,8 +111,9 @@ function Kebab({
             type="button"
             className="kebab__item"
             role="menuitem"
+            disabled={busy}
             onClick={() => {
-              onDuplicate(report);
+              void onDuplicate(report);
               close();
             }}
           >
@@ -120,8 +124,9 @@ function Kebab({
               type="button"
               className="kebab__item"
               role="menuitem"
+              disabled={busy}
               onClick={() => {
-                onArchive(report.id);
+                void onArchive(report.id);
                 close();
               }}
             >
@@ -135,13 +140,15 @@ function Kebab({
 }
 
 export function ReportTable({
+  busyReportId,
   reports,
   onArchive,
   onDuplicate,
 }: {
+  busyReportId?: string;
   reports: Report[];
-  onArchive: (id: string) => void;
-  onDuplicate: (report: Report) => void;
+  onArchive: (id: string) => void | Promise<void>;
+  onDuplicate: (report: Report) => void | Promise<void>;
 }) {
   return (
     <div className="report-table">
@@ -177,6 +184,7 @@ export function ReportTable({
               </td>
               <td className="report-table__actions">
                 <Kebab
+                  busy={busyReportId === report.id}
                   report={report}
                   onArchive={onArchive}
                   onDuplicate={onDuplicate}

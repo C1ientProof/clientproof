@@ -1123,6 +1123,57 @@ p {
   width: 48px;
 }
 
+/* client manager ----------------------------------------------------------*/
+
+.client-manager {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.client-form {
+  padding: var(--space-5);
+}
+
+.client-form__grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(220px, 1.2fr) repeat(3, minmax(160px, 1fr));
+}
+
+.client-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+.client-table__meta {
+  color: var(--muted);
+  display: block;
+  font-size: var(--text-sm);
+  margin-top: var(--space-1);
+}
+
+.client-table__actions {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  min-width: 270px;
+  width: auto;
+}
+
+.client-table__actions .button {
+  min-height: 38px;
+  padding-inline: var(--space-3);
+}
+
+.client-inline-form {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(180px, 1fr));
+  min-width: min(520px, 70vw);
+}
+
 /* kebab menu --------------------------------------------------------------*/
 
 .kebab {
@@ -1147,6 +1198,11 @@ p {
   background: var(--surface-strong);
   border-color: var(--border);
   color: var(--ink);
+}
+
+.kebab__trigger:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 .kebab__menu {
@@ -1177,6 +1233,11 @@ p {
 
 .kebab__item:hover {
   background: var(--surface-strong);
+}
+
+.kebab__item:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 /* =========================================================================
@@ -2177,6 +2238,14 @@ p {
     grid-template-columns: 1fr;
   }
 
+  .client-form__grid {
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+  }
+
+  .client-inline-form {
+    grid-template-columns: 1fr;
+  }
+
   .builder__preview {
     position: static;
   }
@@ -2306,6 +2375,19 @@ p {
 @media (max-width: 560px) {
   .form-grid--2 {
     grid-template-columns: 1fr;
+  }
+
+  .client-form__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .client-table__actions {
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .client-table__actions .button {
+    width: 100%;
   }
 
   .editor__actions {

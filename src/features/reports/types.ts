@@ -15,6 +15,7 @@ export type ReportSection = {
 
 export type Report = {
   id: string;
+  clientId?: string;
   client: string;
   title: string;
   period: string;
